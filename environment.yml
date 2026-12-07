@@ -1,0 +1,21 @@
+# Versions are pinned to major.minor so the environment solves on Linux and macOS.
+# The test suite was last run with:
+#   python 3.11.16, numpy 2.4.6, scipy 1.17.1, pandas 3.0.5, scikit-learn 1.9.1,
+#   joblib 1.6.0, mne 1.13.2, pytorch 2.13.0, pytest 9.1.1
+name: eeg_emotion_decoding
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy=2.4
+  - scipy=1.17
+  - pandas=3.0
+  - scikit-learn=1.9
+  - joblib=1.6
+  - mne=1.13
+  - pytorch=2.13
+  - pytest
+  - ruff
+  - pip
+  - pip:
+      - -e .

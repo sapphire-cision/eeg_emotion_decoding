@@ -1,0 +1,30 @@
+# Data never enters this repository: raw recordings, derived features, and per-trial outputs stay local.
+data/
+cache/
+results/
+*.npz
+*.npy
+*.edf
+*.bdf
+*.fif
+*.set
+*.fdt
+*.mat
+*.h5
+*.hdf5
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Editors and OS
+.DS_Store
+.ipynb_checkpoints/
+.vscode/
+.idea/
