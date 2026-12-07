@@ -1,0 +1,34 @@
+# Synthetic quickstart: 10 sessions, 4 classes, 8 channels, session shifts larger than the class effect.
+# eegdecode run all --config configs/synthetic.toml
+
+[dataset]
+source = "synthetic"
+
+[dataset.params]
+n_sessions = 10
+trials_per_class = 6
+n_classes = 4
+n_channels = 8
+fs = 128.0
+duration = [8.0, 12.0]
+signal = 0.35
+session_shift = 1.0
+trial_noise = 0.5
+seed = 0
+
+[features]
+l_freq = 1.0
+win_sec = 2.0
+step_sec = 1.0
+bad_channels = "detect"
+
+[eval]
+model = "ridge"
+calib_k = 6
+n_perm = 100
+leaky_splits = 5
+seed = 0
+n_jobs = -1
+
+[output]
+dir = "results/synthetic"
