@@ -152,3 +152,61 @@ def loso(X, y, sess, model="ridge", norm="none", calib_k=None, nested=True, n_jo
         pred[groups == g] = p
         rows.append({"session": g, "acc": acc, "n": int((groups == g).sum()), **{f"param_{k}": v for k, v in chosen.items()}})
     return pd.DataFrame(rows), pred
+
+
+def permutation_null(X, y, sess, n_perm=100, seed=0, **kw):
+    """Labels shuffled within session. Pass the same model/norm/params as the observed run (e.g. nested=False,
+    params={"alpha": 100}) so the null is for the same estimator. Returns the mean per-session accuracy per draw."""
+    rng = np.random.default_rng(seed)
+    y = np.asarray(y); sess = np.asarray(sess)
+    out = []
+    for _ in range(n_perm):
+        yp = y.copy()
+        for s in np.unique(sess):           # shuffle within session so the balanced design is preserved
+            m = sess == s
+            yp[m] = rng.permutation(yp[m])
+        df, _ = loso(X, yp, sess, **kw)
+        out.append(df.acc.mean())
+    return np.array(out)
+
+
+def permutation_p(observed: float, null: np.ndarray) -> float:
+    """One-sided p-value with the +1 correction, so it is never exactly zero."""
+    return float((np.sum(null >= observed) + 1) / (len(null) + 1))
+
+
+def bootstrap_ci(pred, y, n=2000, seed=0):
+    """Trial bootstrap: resample trials with replacement. Narrower than the session bootstrap when per-session
+    accuracy varies, because it treats trials from the same session as independent."""
+    rng = np.random.default_rng(seed)
+    hits = (np.asarray(pred) == np.asarray(y)).astype(float)
+    b = [hits[rng.integers(0, len(hits), len(hits))].mean() for _ in range(n)]
+    return np.percentile(b, [2.5, 97.5])
+
+
+def session_bootstrap_ci(pred, y, sess, n=2000, seed=0):
+    """Cluster bootstrap: resample whole sessions with replacement, mean of per-session accuracies. The honest
+    interval when sessions, not trials, are the independent unit."""
+    pred, y, sess = np.asarray(pred), np.asarray(y), np.asarray(sess)
+    rng = np.random.default_rng(seed); S = np.unique(sess)
+    accs = np.array([(pred[sess == s] == y[sess == s]).mean() for s in S])
+    b = [accs[rng.integers(0, len(S), len(S))].mean() for _ in range(n)]
+    return np.percentile(b, [2.5, 97.5])
+
+
+def metrics(pred, y, sess=None):
+    """Accuracy plus balanced accuracy, Cohen's kappa, and weighted and macro F1: accuracy alone understates the
+    difficulty of a many-class problem and hides per-class collapse."""
+    from sklearn.metrics import balanced_accuracy_score, cohen_kappa_score, f1_score
+
+    pred, y = np.asarray(pred), np.asarray(y)
+    out = {"acc": float((pred == y).mean()), "balanced_acc": float(balanced_accuracy_score(y, pred)),
+           "kappa": float(cohen_kappa_score(y, pred)), "f1_weighted": float(f1_score(y, pred, average="weighted")),
+           "f1_macro": float(f1_score(y, pred, average="macro"))}
+    lo, hi = bootstrap_ci(pred, y); out["ci_lo"], out["ci_hi"] = float(lo), float(hi)
+    if sess is not None:
+        sess = np.asarray(sess)
+        slo, shi = session_bootstrap_ci(pred, y, sess); out["session_ci_lo"], out["session_ci_hi"] = float(slo), float(shi)
+        per = [(pred[sess == s] == y[sess == s]).mean() for s in np.unique(sess)]
+        out["per_session_min"], out["per_session_max"] = float(min(per)), float(max(per))
+    return out

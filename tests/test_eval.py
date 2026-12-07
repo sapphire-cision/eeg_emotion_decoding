@@ -2,7 +2,17 @@ import numpy as np
 import pytest
 from sklearn.linear_model import RidgeClassifier
 
-from eegdecode.eval import MODELS, loso, normalize, register_model
+from eegdecode.eval import (
+    MODELS,
+    bootstrap_ci,
+    loso,
+    metrics,
+    normalize,
+    permutation_null,
+    permutation_p,
+    register_model,
+    session_bootstrap_ci,
+)
 
 
 def test_normalize_session_uses_own_stats(toy):
@@ -74,3 +84,29 @@ def test_unknown_model_and_bad_lengths_raise(toy):
         loso(X, y, sess, model="nope", n_jobs=1)
     with pytest.raises(ValueError):
         loso(X[:-1], y, sess, n_jobs=1)
+
+
+def test_permutation_null_is_near_chance(toy):
+    X, y, sess = toy
+    null = permutation_null(X, y, sess, n_perm=10, model="ridge", norm="session", nested=False, params={"alpha": 1}, n_jobs=1)
+    assert len(null) == 10 and abs(null.mean() - 1 / 3) < 0.15
+    assert permutation_p(1.0, null) == 1 / 11 and permutation_p(0.0, null) == 1.0
+
+
+def test_bootstrap_ci_brackets_accuracy():
+    pred = np.array([0] * 70 + [1] * 30); y = np.zeros(100, int); lo, hi = bootstrap_ci(pred, y, n=500)
+    assert lo < 0.7 < hi
+
+
+def test_session_bootstrap_is_wider_when_sessions_differ():
+    sess = np.repeat(np.arange(4), 25); y = np.zeros(100, int)
+    pred = np.array([0] * 25 + [1] * 25 + [0] * 25 + [1] * 25)          # two perfect sessions, two at zero
+    lo, hi = session_bootstrap_ci(pred, y, sess, n=1000); tlo, thi = bootstrap_ci(pred, y, n=1000)
+    assert lo < tlo and hi > thi and lo < 0.5 < hi
+
+
+def test_metrics_report_session_spread():
+    sess = np.repeat([1, 2], 6); y = np.tile([0, 1, 2], 4); pred = y.copy(); pred[:3] = (pred[:3] + 1) % 3
+    m = metrics(pred, y, sess)
+    assert m["acc"] == 0.75 and m["per_session_min"] == 0.5 and m["per_session_max"] == 1.0
+    assert m["session_ci_lo"] <= m["acc"] <= m["session_ci_hi"]
