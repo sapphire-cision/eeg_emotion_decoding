@@ -35,7 +35,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.ruff]
-line-length = 130
+line-length = 140
 target-version = "py311"
 src = ["src", "tests"]
 
