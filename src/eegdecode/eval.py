@@ -210,3 +210,26 @@ def metrics(pred, y, sess=None):
         per = [(pred[sess == s] == y[sess == s]).mean() for s in np.unique(sess)]
         out["per_session_min"], out["per_session_max"] = float(min(per)), float(max(per))
     return out
+
+
+def random_fold_cv(X, y, sess, model="ridge", norm="session", n_splits=5, seed=0):
+    """Leaky reference: stratified random k-fold over trials, ignoring sessions.
+
+    Exists only as a contrast to loso(). Every test fold shares sessions with its training folds, so the classifier can
+    exploit session identity, and with norm='session' every session's statistics are computed once over all of its
+    trials. Hyperparameters are selected inside each random fold by an inner random k-fold, exactly as the LOSO rows
+    select them inside each session fold, so this differs from loso(..., norm=norm) only in the fold scheme.
+    Returns (mean fold accuracy, out-of-fold predictions).
+    """
+    from sklearn.model_selection import GridSearchCV, StratifiedKFold
+
+    X = np.asarray(X).reshape(len(X), -1); y = np.asarray(y); sess = np.asarray(sess)
+    model_fn, grid = _spec(model)
+    if norm == "calib":
+        raise ValueError("calib normalization needs a held-out session; random folds have none")
+    Xs = normalize(X, sess, np.ones(len(y), bool), norm)
+    pred = np.empty(len(y), dtype=y.dtype); accs = []
+    for tr, te in StratifiedKFold(n_splits, shuffle=True, random_state=seed).split(Xs, y):
+        est = model_fn() if not grid else GridSearchCV(model_fn(), grid, cv=StratifiedKFold(n_splits - 1, shuffle=True, random_state=seed))
+        est.fit(Xs[tr], y[tr]); pred[te] = est.predict(Xs[te]); accs.append((pred[te] == y[te]).mean())
+    return float(np.mean(accs)), pred

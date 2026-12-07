@@ -10,6 +10,7 @@ from eegdecode.eval import (
     normalize,
     permutation_null,
     permutation_p,
+    random_fold_cv,
     register_model,
     session_bootstrap_ci,
 )
@@ -110,3 +111,16 @@ def test_metrics_report_session_spread():
     m = metrics(pred, y, sess)
     assert m["acc"] == 0.75 and m["per_session_min"] == 0.5 and m["per_session_max"] == 1.0
     assert m["session_ci_lo"] <= m["acc"] <= m["session_ci_hi"]
+
+
+def test_random_folds_inflate_accuracy_when_sessions_are_identifiable():
+    """Make the label confounded with session identity: in every session one class is overrepresented. Random folds
+    reward memorizing the session; leave-one-session-out cannot."""
+    rng = np.random.default_rng(3)
+    sess = np.repeat(np.arange(6), 30); y = np.empty(len(sess), int)
+    for s in range(6):
+        major = s % 3; y[sess == s] = np.where(rng.random(30) < 0.7, major, rng.integers(0, 3, 30))
+    X = rng.normal(size=(len(y), 6)); X += 3 * np.eye(6)[sess]                     # pure session fingerprint, no class signal
+    leaky, pred = random_fold_cv(X, y, sess, norm="none")
+    df, _ = loso(X, y, sess, norm="none", n_jobs=1)
+    assert leaky > 0.6 and df.acc.mean() < 0.45 and len(pred) == len(y)
