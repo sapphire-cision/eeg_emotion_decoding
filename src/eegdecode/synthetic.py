@@ -20,8 +20,8 @@ SYNTH_BANDS = ((4.0, 8.0), (8.0, 13.0), (13.0, 30.0), (30.0, 45.0))
 
 
 def make_synthetic(n_sessions: int = 6, trials_per_class: int = 4, n_classes: int = 4, n_channels: int = 8,
-                   fs: float = 128.0, duration: tuple[float, float] = (8.0, 12.0), signal: float = 0.6,
-                   signal_fraction: float = 0.3, session_shift: float = 1.0, trial_noise: float = 0.3,
+                   fs: float = 128.0, duration: tuple[float, float] = (8.0, 12.0), signal: float = 0.35,
+                   signal_fraction: float = 0.3, session_shift: float = 1.0, trial_noise: float = 0.5,
                    n_unlabeled_sessions: int = 0, seed: int = 0) -> EEGDataset:
     """Return an `EEGDataset` of synthetic trials.
 
