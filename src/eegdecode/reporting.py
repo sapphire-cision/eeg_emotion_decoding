@@ -28,7 +28,9 @@ def get_logger(name: str = "eegdecode", log_file: str | Path | None = None) -> l
         h = logging.StreamHandler(sys.stderr); h.setFormatter(fmt); log.addHandler(h)
     if log_file is not None:
         log_file = Path(log_file).resolve()
-        if not any(isinstance(h, logging.FileHandler) and Path(h.baseFilename) == log_file for h in log.handlers):
+        for h in [h for h in log.handlers if isinstance(h, logging.FileHandler) and Path(h.baseFilename) != log_file]:
+            log.removeHandler(h); h.close()                    # one run directory at a time
+        if not any(isinstance(h, logging.FileHandler) for h in log.handlers):
             log_file.parent.mkdir(parents=True, exist_ok=True)
             h = logging.FileHandler(log_file); h.setFormatter(fmt); log.addHandler(h)
     log.propagate = False

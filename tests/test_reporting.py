@@ -27,3 +27,11 @@ def test_modal_params_and_logger_are_idempotent(tmp_path):
     assert modal_params(df) == {"alpha": 10.0}
     a = get_logger("test_idem", tmp_path / "l.log"); n = len(a.handlers)
     assert get_logger("test_idem", tmp_path / "l.log") is a and len(a.handlers) == n == 2
+
+
+def test_logger_switches_file_between_runs(tmp_path):
+    get_logger("test_switch", tmp_path / "a.log").info("first")
+    log = get_logger("test_switch", tmp_path / "b.log"); log.info("second")
+    files = [h.baseFilename for h in log.handlers if hasattr(h, "baseFilename")]
+    assert files == [str((tmp_path / "b.log").resolve())]
+    assert "second" not in (tmp_path / "a.log").read_text()
