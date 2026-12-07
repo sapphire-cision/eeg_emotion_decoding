@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from eegdecode.cli import load_config, main
@@ -12,7 +14,7 @@ def test_list_prints_experiments_and_datasets(capsys):
 
 
 def test_shipped_config_parses():
-    cfg = load_config("configs/synthetic.toml")
+    cfg = load_config(Path(__file__).resolve().parents[1] / "configs" / "synthetic.toml")
     assert cfg["dataset"]["source"] in DATASETS and eval_cfg(cfg)["calib_k"] == 6
 
 
