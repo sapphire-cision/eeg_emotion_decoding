@@ -124,8 +124,8 @@ The pipeline was developed on a private single-subject challenge dataset (not di
 
 ### Planned
 
-A loader for the public FACED dataset (CC-BY-4.0, NEMAR nm000112) will be added, with results reported here under the
-same protocol. See [docs/roadmap.md](docs/roadmap.md) for the experiment families still to be ported.
+A loader for the public FACED dataset (CC-BY-4.0, NEMAR nm000112) will be added. FACED records one session per
+person, so its results will use leave-one-subject-out, with per-subject normalization in place of per-session. See [docs/roadmap.md](docs/roadmap.md) for the experiment families still to be ported.
 
 ## Layout
 
